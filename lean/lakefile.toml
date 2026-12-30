@@ -1,0 +1,7 @@
+name = "ConeGraceful"
+version = "0.1.0"
+defaultTargets = ["ConeGraceful"]
+
+[[lean_lib]]
+name = "ConeGraceful"
+moreLeanArgs = ["-j1"]

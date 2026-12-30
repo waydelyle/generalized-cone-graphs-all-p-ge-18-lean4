@@ -1,0 +1,34 @@
+{
+  "title": "Complete Classification of Graceful Generalized Cone Graphs for All Rim Sizes at Least 18 (Lean 4 Formalization)",
+  "upload_type": "software",
+  "description": "Machine-checked Lean 4.36.0 classification of graceful generalized cone graphs G(p, q) = C_p + Kbar_q for all rim sizes p >= 18 and all apex counts q >= 1, and for all non-exceptional rim sizes p >= 3 with p != 2 (mod 4) and all q >= 1 (resolving Redl's open question on double cones at q = 2). Proves that Conjecture 2 of Zhou et al. (2019) fails at every p = 2 (mod 4) with p >= 18, extending the 21 finite cases of Lyle (2026, doi:10.5281/zenodo.25772289) via 13 closed-form piecewise-affine alternating-path families (466 blocks) and 30 finite lifting certificates, with zero Mathlib dependencies and 212 kernel-verified theorems. Odd q at p = 6 (q >= 37), p = 10 (q >= 27), and p = 14 (q >= 11) remain open.",
+  "creators": [
+    {
+      "name": "Lyle, Wayde",
+      "affiliation": "Independent (Isle of Man)"
+    }
+  ],
+  "license": "MIT",
+  "keywords": [
+    "graceful labeling",
+    "generalized cone graphs",
+    "graph theory",
+    "combinatorics",
+    "wheel graphs",
+    "double cones",
+    "Lean 4",
+    "formal verification"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.5281/zenodo.25772289",
+      "relation": "isNewVersionOf",
+      "scheme": "doi"
+    },
+    {
+      "identifier": "10.1016/j.dam.2018.05.007",
+      "relation": "cites",
+      "scheme": "doi"
+    }
+  ]
+}
