@@ -50,8 +50,18 @@ VERIFIER_PY = VERIFIER_DIR / "verify_cone_graceful.py"
 PAPER_MD = ROOT / "paper" / "CONE_GRACEFUL_PAPER.md"
 
 EXPECTED_VERIFIER_SHA256 = (
-    "78d91f756b783954d1027a6a7491de49b3a67cbeb87528705f99cc42fc364fb9"
+    "a3f0c423173654e50879a2b46c778fadf16293adaec6d222c754b6a95032dcd4"
 )
+
+
+def _require(cond: bool, msg: str) -> None:
+    if not cond:
+        raise ValueError(msg)
+
+
+def _require_int(val: object, name: str) -> int:
+    _require(isinstance(val, int) and not isinstance(val, bool), f"non-int {name}: {val!r}")
+    return val
 
 
 # ---------------------------------------------------------------------------
@@ -101,7 +111,10 @@ class SingletonBlock:
         return 1
 
     def emit(self, n: int, offset: int) -> int:
-        assert offset == 0
+        _require_int(n, "n")
+        _require_int(offset, "offset")
+        _require(n >= 1, f"SingletonBlock n must be >= 1, got {n}")
+        _require(offset == 0, f"SingletonBlock offset must be 0, got {offset}")
         return self.s * n + self.h
 
     def format_token(self) -> str:
@@ -124,6 +137,10 @@ class AltPathBlock:
         return 2 * n
 
     def emit(self, n: int, offset: int) -> int:
+        _require_int(n, "n")
+        _require_int(offset, "offset")
+        _require(n >= 1, f"AltPathBlock n must be >= 1, got {n}")
+        _require(0 <= offset < 2 * n, f"AltPathBlock offset {offset} out of [0, {2 * n - 1}]")
         j, side = divmod(offset, 2)
         if side == 0:
             return self.s * n + self.h + self.d * j
@@ -165,7 +182,10 @@ class Family:
         return Aff(18 if self.paired else 4, self.b0)
 
     def c_aff(self) -> Aff:
-        assert self.paired and self.r % 2 == 0
+        _require(
+            self.paired and self.r % 2 == 0,
+            f"c_aff requires paired family with even r, got D={self.D}, r={self.r}",
+        )
         return self.b_aff() + Aff(self.D // 2, self.r // 2)
 
     def total_width(self) -> Aff:
@@ -188,17 +208,18 @@ class Family:
             if idx < pos + blen:
                 return self.encode_verifier_token(blk.emit(n, idx - pos), p)
             pos += blen
-        raise AssertionError("Block length sum mismatch")
+        raise ValueError("Block length sum mismatch")
 
     def template(self, n: int):
-        assert n >= 1
+        _require_int(n, "n")
+        _require(n >= 1, f"template parameter n must be >= 1, got {n}")
         p = self.size(n)
         toks = [
             self.encode_verifier_token(blk.emit(n, off), p)
             for blk in self.blocks
             for off in range(blk.length(n))
         ]
-        assert len(toks) == p
+        _require(len(toks) == p, f"token length {len(toks)} != p={p}")
         b = self.b_aff().eval(n)
         if self.paired:
             return (p, self.a, b, self.c_aff().eval(n), toks)
@@ -436,7 +457,7 @@ def select_family(p: int) -> tuple[Family, int]:
         raise ValueError(f"Unsupported rim size p={p}")
     D = 16 if p % 4 == 2 else 12
     fam = FAMILIES[(D, p % D)]
-    assert (p - fam.r) % D == 0
+    _require((p - fam.r) % D == 0, f"residue mismatch: p={p}, r={fam.r}, D={D}")
     return fam, (p - fam.r) // D
 
 
@@ -580,7 +601,7 @@ def check_family_hardened(fam: Family) -> dict:
         if high:
             high_ranges.append((lo, hi))
             if fam.paired:
-                assert c is not None
+                _req(c is not None, "paired family missing c")
                 _req(lo.pos_all_n1(), "hbase_high: 1 <= base failed")
                 _req((w - hi).nonneg_all_n1(), "hbase_high: base <= 2p failed")
                 _req((w + lo - c).pos_all_n1(), "hbase_high: c < 2p + base failed")
@@ -597,7 +618,7 @@ def check_family_hardened(fam: Family) -> dict:
         else:
             low_ranges.append((lo, hi))
             if fam.paired:
-                assert c is not None
+                _req(c is not None, "paired family missing c")
                 _req(lo.pos_all_n1(), "hbase_low: 0 < base failed")
                 _req((b - hi).pos_all_n1(), "hbase_low: base < b failed")
                 fixed_ivs.append((lo, hi))
@@ -726,7 +747,7 @@ def run_negative_controls() -> None:
     bad_pre = Family(16, 1, 25, 0, 30, FAMILIES[(16, 10)].blocks)
     try:
         check_family_hardened(bad_pre)
-        raise AssertionError("Failed to reject odd r paired family")
+        raise ValueError("Failed to reject odd r paired family")
     except SymbolicCheckError:
         pass
 
@@ -736,7 +757,7 @@ def run_negative_controls() -> None:
     ) + FAMILIES[(12, 0)].blocks[1:])
     try:
         check_family_hardened(bad_sign)
-        raise AssertionError("Failed to reject sign-flipping path side")
+        raise ValueError("Failed to reject sign-flipping path side")
     except SymbolicCheckError:
         pass
 
@@ -749,9 +770,21 @@ def run_negative_controls() -> None:
     bad_mixed = Family(16, 10, 26, 0, 30, tuple(blks))
     try:
         check_family_hardened(bad_mixed)
-        raise AssertionError("Failed to reject reversed mixed edge low > high")
+        raise ValueError("Failed to reject reversed mixed edge low > high")
     except SymbolicCheckError:
         pass
+
+    # Control 4: non-boolean integer rejection on evaluator entry points
+    for bad_call_name, bad_call in (
+        ("bool p", lambda: build_labeling(True, 1)),
+        ("bool q", lambda: build_labeling(3, True)),
+        ("bad affine string", lambda: _parse_aff_str("bad_expr")),
+    ):
+        try:
+            bad_call()
+        except ValueError:
+            continue
+        raise ValueError(f"Failed to reject malformed input: {bad_call_name}")
 
 
 # ---------------------------------------------------------------------------
@@ -768,7 +801,7 @@ def _serialize_appendix_a() -> str:
             chunk = fam.blocks[pos : pos + cnt]
             lines.append(" ".join(b.format_token() for b in chunk))
             pos += cnt
-        assert pos == len(fam.blocks)
+        _require(pos == len(fam.blocks), f"line split mismatch for ({D}, {res}): {pos} != {len(fam.blocks)}")
         sections.append("\n".join(lines))
     return "\n\n".join(sections)
 
@@ -800,7 +833,7 @@ def _parse_aff_str(s: str) -> Aff:
     if "n" not in s:
         return Aff(0, int(s))
     m = re.fullmatch(r"([+-]?\d*)n([+-]\d+)?", s)
-    assert m, f"Unparseable affine term: {s!r}"
+    _require(m is not None, f"Unparseable affine term: {s!r}")
     s_str, c_str = m.groups()
     slope = 1 if s_str in ("", "+") else (-1 if s_str == "-" else int(s_str))
     const = 0 if c_str is None else int(c_str)
@@ -812,7 +845,7 @@ def verify_paper_equivalence(sym_stats: dict[tuple[int, int], dict]) -> None:
 
     # 5a. Extract all three fenced ~~~text ... ~~~ blocks in Appendix A, B.1, B.2
     blocks = re.findall(r"~~~text\n(.*?)\n~~~", text, flags=re.S)
-    assert len(blocks) == 3, f"Expected 3 Appendix text blocks in paper, found {len(blocks)}"
+    _require(len(blocks) == 3, f"Expected 3 Appendix text blocks in paper, found {len(blocks)}")
 
     paper_a_bytes = blocks[0].encode("utf-8")
     paper_b1_bytes = blocks[1].encode("utf-8")
@@ -822,9 +855,9 @@ def verify_paper_equivalence(sym_stats: dict[tuple[int, int], dict]) -> None:
     canon_b1_bytes = _serialize_appendix_b1().encode("utf-8")
     canon_b2_bytes = _serialize_appendix_b2().encode("utf-8")
 
-    assert paper_a_bytes == canon_a_bytes, "Byte mismatch in Appendix A vs reproduce_all.py"
-    assert paper_b1_bytes == canon_b1_bytes, "Byte mismatch in Appendix B.1 vs reproduce_all.py"
-    assert paper_b2_bytes == canon_b2_bytes, "Byte mismatch in Appendix B.2 vs reproduce_all.py"
+    _require(paper_a_bytes == canon_a_bytes, "Byte mismatch in Appendix A vs reproduce_all.py")
+    _require(paper_b1_bytes == canon_b1_bytes, "Byte mismatch in Appendix B.1 vs reproduce_all.py")
+    _require(paper_b2_bytes == canon_b2_bytes, "Byte mismatch in Appendix B.2 vs reproduce_all.py")
 
     # 5b. Verify Table 3 (13-family summary table) matches symbolic stats exactly
     row_re = re.compile(
@@ -837,17 +870,19 @@ def verify_paper_equivalence(sym_stats: dict[tuple[int, int], dict]) -> None:
         if m:
             D, res, r, a, b0, first_p, n_blk, n_paths, f_p, r_p, b_p = map(int, m.groups())
             key = (D, res)
-            assert key not in table3_keys, f"Duplicate Table 3 row {key}"
+            _require(key in FAMILIES, f"Unexpected Table 3 row {key}")
+            _require(key not in table3_keys, f"Duplicate Table 3 row {key}")
             table3_keys.add(key)
             fam = FAMILIES[key]
             st = sym_stats[key]
-            assert (fam.r, fam.a, fam.b0) == (r, a, b0), f"Table 3 param mismatch {key}"
-            assert first_p == D + r, f"Table 3 first_p mismatch {key}"
-            assert n_blk == st["blocks"] and n_paths == st["paths"], f"Table 3 block mismatch {key}"
-            assert (f_p, r_p, b_p) == (st["f_pieces"], st["r_pieces"], st["b_pieces"]), (
-                f"Table 3 piece counts mismatch {key}"
+            _require((fam.r, fam.a, fam.b0) == (r, a, b0), f"Table 3 param mismatch {key}")
+            _require(first_p == D + r, f"Table 3 first_p mismatch {key}")
+            _require(n_blk == st["blocks"] and n_paths == st["paths"], f"Table 3 block mismatch {key}")
+            _require(
+                (f_p, r_p, b_p) == (st["f_pieces"], st["r_pieces"], st["b_pieces"]),
+                f"Table 3 piece counts mismatch {key}",
             )
-    assert table3_keys == set(FAMILIES), "Table 3 missing rows"
+    _require(table3_keys == set(FAMILIES), "Table 3 missing rows")
 
     # 5c. Verify Table 4 (paired F reduced expressions) matches PAIRED_F_EXPECTED
     t4_re = re.compile(r"^\|\s*(26|30|34|38)\s*\|\s*\$(.+?)\$\s*\|$")
@@ -856,6 +891,7 @@ def verify_paper_equivalence(sym_stats: dict[tuple[int, int], dict]) -> None:
         m = t4_re.match(line.strip())
         if m:
             r_val = int(m.group(1))
+            _require(r_val not in found_t4, f"Duplicate Table 4 row r={r_val}")
             expr = m.group(2)
             ivs = []
             for part in expr.split(r"\cup"):
@@ -868,9 +904,9 @@ def verify_paper_equivalence(sym_stats: dict[tuple[int, int], dict]) -> None:
                         v = _parse_aff_str(item)
                         ivs.append((v, v))
                 else:
-                    raise AssertionError(f"Unparseable Table 4 term: {part!r}")
+                    raise ValueError(f"Unparseable Table 4 term: {part!r}")
             found_t4[r_val] = ivs
-    assert found_t4 == PAIRED_F_EXPECTED, f"Table 4 mismatch: {found_t4}"
+    _require(found_t4 == PAIRED_F_EXPECTED, f"Table 4 mismatch: {found_t4}")
 
 
 # ---------------------------------------------------------------------------
@@ -879,8 +915,9 @@ def verify_paper_equivalence(sym_stats: dict[tuple[int, int], dict]) -> None:
 
 def verify_frozen_verifier_sha256() -> str:
     digest = hashlib.sha256(VERIFIER_PY.read_bytes()).hexdigest()
-    assert digest == EXPECTED_VERIFIER_SHA256, (
-        f"Verifier SHA-256 mismatch: got {digest}, expected {EXPECTED_VERIFIER_SHA256}"
+    _require(
+        digest == EXPECTED_VERIFIER_SHA256,
+        f"Verifier SHA-256 mismatch: got {digest}, expected {EXPECTED_VERIFIER_SHA256}",
     )
     return digest
 
@@ -893,8 +930,9 @@ def verify_zero_forbidden_dashes() -> list[str]:
                 content = path.read_text(encoding="utf-8")
                 bad_em = content.count("\u2014")
                 bad_en = content.count("\u2013")
-                assert bad_em == 0 and bad_en == 0, (
-                    f"Forbidden dash in {path.name}: em={bad_em}, en={bad_en}"
+                _require(
+                    bad_em == 0 and bad_en == 0,
+                    f"Forbidden dash in {path.name}: em={bad_em}, en={bad_en}",
                 )
                 checked.append(str(path.relative_to(ROOT)))
     return checked
@@ -905,6 +943,18 @@ def verify_zero_forbidden_dashes() -> list[str]:
 # ---------------------------------------------------------------------------
 
 def main() -> int:
+    if len(sys.argv) == 2 and sys.argv[1] == "--selftest":
+        digest = verify_frozen_verifier_sha256()
+        run_negative_controls()
+        sys.path.insert(0, str(VERIFIER_DIR))
+        from verify_cone_graceful import _run_selftest as verifier_selftest  # noqa: E402
+        verifier_selftest()
+        print(f"PASS reproduce_all selftest (verifier SHA-256 {digest})")
+        return 0
+    if len(sys.argv) != 1:
+        print("Usage: reproduce_all.py [--selftest]", file=sys.stderr)
+        return 2
+
     t0 = time.monotonic()
 
     # Step 1: SHA-256 integrity of frozen verifier
@@ -923,7 +973,7 @@ def main() -> int:
         {(12, j) for j in range(12) if j % 4 != 2}
         | {(16, j) for j in range(2, 16, 4)}
     )
-    assert set(FAMILIES) == expected_keys
+    _require(set(FAMILIES) == expected_keys, "FAMILIES key set mismatch")
     sym_stats: dict[tuple[int, int], dict] = {}
     for key in sorted(expected_keys):
         sym_stats[key] = check_family_hardened(FAMILIES[key])
@@ -932,14 +982,18 @@ def main() -> int:
     st10 = sym_stats[(16, 10)]
     min_high_10 = min(st10["high_ranges"], key=lambda iv: (iv[0].s, iv[0].c))[0]
     max_low_10 = max(st10["low_ranges"], key=lambda iv: (iv[1].s, iv[1].c))[1]
-    assert min_high_10 == Aff(10, 18) and max_low_10 == Aff(12, 20)
-    assert (max_low_10 - min_high_10).pos_all_n1()
+    _require(
+        min_high_10 == Aff(10, 18) and max_low_10 == Aff(12, 20),
+        f"Unexpected (16,10) overlap bounds: min_high={min_high_10}, max_low={max_low_10}",
+    )
+    _require((max_low_10 - min_high_10).pos_all_n1(), "(16,10) overlap positivity failed")
 
     run_negative_controls()
     total_blocks = sum(st["blocks"] for st in sym_stats.values())
+    _require(total_blocks == 466, f"Expected 466 total blocks, got {total_blocks}")
     print(
         f"[2/6] PASS hardened symbolic proof: 13/13 families ({total_blocks} blocks), "
-        f"(16,10) overlap confirmed (10n+18 < 12n+20), 3/3 negative controls rejected"
+        f"(16,10) overlap confirmed (10n+18 < 12n+20), negative controls rejected"
     )
 
     # Step 3: Exact byte-level cross-check against CONE_GRACEFUL_PAPER.md
@@ -956,16 +1010,23 @@ def main() -> int:
         rec = SMALL[p]
         if p % 4 == 2:
             a, b, c, toks = rec
-            verify_paired_template(p, a, b, c, list(toks), direct_ts=(0, 1, 2, 3, 5))
+            res = verify_paired_template(p, a, b, c, list(toks), direct_ts=(0, 1, 2, 3, 5))
+            _require(res.get("ok") is True and res.get("p") == p, f"SMALL paired verify failed at p={p}")
             n_small_paired += 1
         else:
             a, b, toks = rec
-            verify_single_template(p, a, b, list(toks), direct_qs=(1, 2, 3, 4, 5, 11))
+            res = verify_single_template(p, a, b, list(toks), direct_qs=(1, 2, 3, 4, 5, 11))
+            _require(res.get("ok") is True and res.get("p") == p, f"SMALL single verify failed at p={p}")
             n_small_single += 1
-    assert n_small_single == 24 and n_small_paired == 6
+    _require(
+        n_small_single == 24 and n_small_paired == 6 and len(SMALL) == 30,
+        f"Unexpected finite certificate counts: single={n_small_single}, paired={n_small_paired}",
+    )
 
+    _require(len(SMALL_EXCEPTIONAL) == 8, f"Expected 8 small exceptional witnesses, got {len(SMALL_EXCEPTIONAL)}")
     for p, q, rim, apices in SMALL_EXCEPTIONAL:
-        verify_direct(p, q, list(rim), list(apices))
+        res = verify_direct(p, q, list(rim), list(apices))
+        _require(res.get("ok") is True and res.get("p") == p and res.get("q") == q, f"SMALL_EXCEPTIONAL failed at ({p}, {q})")
     print(
         f"[4/6] PASS all 30 finite certificates ({n_small_single} single + "
         f"{n_small_paired} paired) and all 8 small exceptional witnesses verified"
@@ -975,6 +1036,7 @@ def main() -> int:
     #         + direct verify_direct spot checks
     admissible_low = [p for p in range(3, 301) if p not in (6, 10, 14)]
     admissible_high = list(range(1000, 1033))
+    _require(len(admissible_low) == 295 and len(admissible_high) == 33, "Unexpected admissible p range counts")
     n_tpl_single = 0
     n_tpl_paired = 0
     for p in admissible_low + admissible_high:
@@ -983,22 +1045,29 @@ def main() -> int:
         if p <= 300:
             # Verify O(1) rim_token matches template at EVERY rim index
             for i in range(p):
-                assert build_rim_token(p, i) == toks[i], f"rim_token mismatch at p={p}, i={i}"
+                _require(build_rim_token(p, i) == toks[i], f"rim_token mismatch at p={p}, i={i}")
         else:
             # Sample boundary and interior indices at p >= 1000
             for i in (0, 1, p // 3, p // 2, p - 2, p - 1):
-                assert build_rim_token(p, i) == toks[i], f"rim_token mismatch at p={p}, i={i}"
+                _require(build_rim_token(p, i) == toks[i], f"rim_token mismatch at p={p}, i={i}")
 
         if p % 4 == 2:
             _, a, b, c, _ = tpl
             direct_ts = (0, 1, 2) if p <= 300 else (0, 1)
-            verify_paired_template(p, a, b, c, toks, direct_ts=direct_ts)
+            res = verify_paired_template(p, a, b, c, toks, direct_ts=direct_ts)
+            _require(res.get("ok") is True and res.get("p") == p, f"paired template verify failed at p={p}")
             n_tpl_paired += 1
         else:
             _, a, b, _ = tpl
             direct_qs = (1, 2, 3) if p <= 300 else (1, 2)
-            verify_single_template(p, a, b, toks, direct_qs=direct_qs)
+            res = verify_single_template(p, a, b, toks, direct_qs=direct_qs)
+            _require(res.get("ok") is True and res.get("p") == p, f"single template verify failed at p={p}")
             n_tpl_single += 1
+
+    _require(
+        n_tpl_single + n_tpl_paired == len(admissible_low) + len(admissible_high),
+        f"Template count mismatch: {n_tpl_single} + {n_tpl_paired}",
+    )
 
     # Additional direct spot checks across all 13 families and large p
     n_direct = 0
@@ -1009,15 +1078,19 @@ def main() -> int:
             p = fam.size(n)
             for q in qs:
                 rim, apices = build_labeling(p, q)
-                verify_direct(p, q, rim, apices)
+                res = verify_direct(p, q, rim, apices)
+                _require(res.get("ok") is True and res.get("m") == p * (q + 1), f"direct spot check failed at ({p}, {q})")
                 n_direct += 1
 
     for p in admissible_high:
         qs = (1, 3) if p % 4 == 2 else (1, 2, 3)
         for q in qs:
             rim, apices = build_labeling(p, q)
-            verify_direct(p, q, rim, apices)
+            res = verify_direct(p, q, rim, apices)
+            _require(res.get("ok") is True and res.get("m") == p * (q + 1), f"high-p direct check failed at ({p}, {q})")
             n_direct += 1
+
+    _require(n_direct == 319, f"Expected 319 direct spot checks, got {n_direct}")
 
     print(
         f"[5/6] PASS template sweep for all {len(admissible_low)} admissible p in [3..300] "
