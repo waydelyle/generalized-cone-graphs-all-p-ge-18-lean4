@@ -1,5 +1,9 @@
-import ConeGraceful.Defs
-import ConeGraceful.Parity
+module
+
+public import ConeGraceful.Defs
+public import ConeGraceful.Parity
+
+@[expose] public section
 
 /-!
 # Single-Step and Paired-Step Lifting Meta-Theorems

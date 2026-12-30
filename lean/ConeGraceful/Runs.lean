@@ -1,4 +1,8 @@
-import ConeGraceful.Blocks
+module
+
+public import ConeGraceful.Blocks
+
+@[expose] public section
 
 namespace ConeGraceful.Affine
 

@@ -1,4 +1,8 @@
-import ConeGraceful.AffineFamily
+module
+
+public import ConeGraceful.AffineFamily
+
+@[expose] public section
 
 namespace ConeGraceful.Affine
 

@@ -1,0 +1,245 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Complete Classification of Graceful Generalized Cone Graphs for All p >= 18"
+  description: >-
+    Complete, zero-Mathlib Lean 4.36.0 formalization classifying the
+    gracefulness of generalized cone graphs G(p, q) = C_p + Kbar_q for every
+    rim size p >= 18 and every apex count q >= 1, and for every non-exceptional
+    rim size p >= 3 with p != 2 (mod 4) and every q >= 1. Proves the complete
+    biconditional G(p, q) is graceful iff not (p = 2 (mod 4) and q is even)
+    for all p >= 18, q >= 1 in both indexed-edge and canonical unordered
+    Sym2Edge / ConeAdj graph representations. At q = 2, together with Rosa's
+    parity obstruction, this resolves Redl's open question on double cones
+    listed in Gallian's Dynamic Survey (Ed. 29). For p = 2 (mod 4) with
+    p >= 18 and odd q >= 1, this proves Conjecture 2 of Zhou et al. (2019)
+    fails at every such rim size, extending the 21 finite cases of Lyle (2026,
+    doi:10.5281/zenodo.25772289) via 13 closed-form piecewise-affine
+    alternating-path families (466 blocks) proved symbolically for all n >= 1
+    and 30 finite lifting certificates, plus all 8 known positive witnesses at
+    p in {6, 10, 14}. Odd q remains open at p = 6 (q >= 37), p = 10 (q >= 27),
+    and p = 14 (q >= 11).
+  authors:
+    - "Wayde Lyle"
+  license: "MIT"
+  responsible_maintainers:
+    - "Wayde Lyle"
+
+classification:
+  arxiv: ["math.CO"]
+  msc2020: ["05C78", "05C38"]
+
+sources:
+  - title: "Complete Classification of Graceful Generalized Cone Graphs for All Rim Sizes at Least 18"
+    authors:
+      - "Wayde Lyle"
+    type: "original-proof"
+    relationship: "other"
+    note: >-
+      First unconditional classification of graceful generalized cone graphs
+      G(p, q) = C_p + Kbar_q for all p >= 18 and all q >= 1, and for all
+      non-exceptional p >= 3 with p != 2 (mod 4) and all q >= 1, together with
+      a complete zero-Mathlib Lean 4.36.0 formal proof (212 kernel-checked
+      theorems, zero sorry, zero native_decide, standard axioms only).
+      Introduces 13 closed-form piecewise-affine alternating-path families
+      (9 single-step families of stride D = 12 and 4 paired-step families of
+      stride D = 16, totaling 466 blocks) proved symbolically for all n >= 1
+      via discrete interval-boundary cancellation, combined with 30 finite
+      lifting certificates and 8 direct small exceptional witnesses. See
+      paper/CONE_GRACEFUL_PAPER.md and README.md for full proof details and
+      scope boundaries.
+  - title: "Exact Gracefulness Classification of Generalized Cone Graphs C_p + Kbar_q for 15 <= p <= 101 and Disproof of Zhou et al. (2019) Conjecture 2"
+    authors:
+      - "Wayde Lyle"
+    id: "https://doi.org/10.5281/zenodo.25772289"
+    location: "https://github.com/waydelyle/graceful-cone-graphs-zhou-disproof"
+    type: "other"
+    relationship: "other"
+    note: >-
+      Prior archival release by the same author (v1.0.0, 2026-12-29) that
+      introduced the single-step and paired-step infinite lifting lemmas,
+      settled 15 <= p <= 101 for all q >= 1 (including the first 21
+      counterexample rim sizes p = 18, 22, ..., 98 to Zhou et al. Conjecture 2),
+      and supplied 26 of the 30 finite lifting certificates used here.
+  - title: "On certain valuations of the vertices of a graph"
+    authors:
+      - "Alexander Rosa"
+    type: "paper"
+    location: "Theory of Graphs (Rome, 1966), Gordon and Breach, New York (1967), 349-355"
+    relationship: "background"
+    note: >-
+      Origin of graceful labelings (beta-valuations) and the Eulerian parity
+      obstruction formalized for generalized cone graphs in ConeGraceful/Parity.lean.
+  - title: "On the embedding of cone graphs in the line with distinct distances between neighbors"
+    authors:
+      - "R. M. Zhou"
+      - "C. M. H. de Figueiredo"
+      - "R. C. S. Machado"
+      - "V. G. Pereira de Sa"
+    id: "https://doi.org/10.1016/j.dam.2018.05.007"
+    type: "paper"
+    location: "Discrete Applied Mathematics 256 (2019), 157-162"
+    relationship: "background"
+    note: >-
+      Formulated Conjecture 2 asserting that G(p, q) is non-graceful for large
+      odd q whenever p = 2 (mod 4), disproved here for every p = 2 (mod 4) with
+      p >= 18; also established computational non-gracefulness for bounded odd q
+      at p in {6, 10, 14} (cited as background, not formalized here).
+  - title: "Gracefulness of n-cone C_m v K_n^c"
+    authors:
+      - "Vasanti N. Bhat-Nayak"
+      - "A. Selvam"
+    type: "paper"
+    location: "Ars Combinatoria 66 (2003), 283-298"
+    relationship: "background"
+    note: >-
+      Established the one-labeling-implies-all-q paradigm for generalized cones
+      that motivated the single-step and paired-step lifting meta-theorems in
+      ConeGraceful/Lifting.lean.
+  - title: "Graceful graphs and graceful labelings: two mathematical programming formulations and some other new results"
+    authors:
+      - "Timothy A. Redl"
+    type: "paper"
+    location: "Congressus Numerantium 164 (2003), 17-31"
+    relationship: "background"
+    note: >-
+      Posed the open problem on gracefulness of double cones G(p, 2), resolved
+      here for all p >= 3 via graceful_non_exceptional and parity_obstruction.
+  - title: "A Dynamic Survey of Graph Labeling (Edition 29)"
+    authors:
+      - "Joseph A. Gallian"
+    type: "paper"
+    location: "Electronic Journal of Combinatorics #DS6 (Nov. 6, 2026)"
+    relationship: "background"
+    note: "Standard survey recording Redl's open question on double cones and prior cone-graph results."
+  - title: "All wheels are graceful"
+    authors:
+      - "Cornelis Hoede"
+      - "H. Kuiper"
+    type: "paper"
+    location: "Utilitas Mathematica 14 (1978), 311"
+    relationship: "background"
+    note: "Classical q = 1 wheel gracefulness background."
+  - title: "Graceful numbering of wheels and related graphs"
+    authors:
+      - "Roberto Frucht"
+    type: "paper"
+    location: "Ann. N.Y. Acad. Sci. 319 (1979), 219-229"
+    relationship: "background"
+    note: "Classical wheel and cone graph labeling constructions."
+
+status:
+  scope: >-
+    Proves the complete gracefulness classification of G(p, q) = C_p + Kbar_q
+    for all p >= 18 and all q >= 1 (both indexed Edge and canonical unordered
+    Sym2Edge / ConeAdj formulations), all non-exceptional rim sizes p >= 3 with
+    p != 2 (mod 4) and all q >= 1 (settling double cones q = 2 for all p >= 3),
+    Rosa's parity obstruction for all p >= 3 with p = 2 (mod 4) and even q >= 2,
+    and all 8 known positive instances at p in {6, 10, 14}. Does not classify
+    odd q at p = 6 (q >= 37), p = 10 (q >= 27), or p = 14 (q >= 11), which
+    remain open.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["LLM coding and reasoning agents (Claude and Gemini families)"]
+      framework: "T3 Code / local agent orchestration"
+      tool_setup: >-
+        AI-assisted discovery of the 13 closed-form piecewise-affine
+        alternating-path families and finite lifting templates, pure stdlib
+        Lean 4.36.0 proof engineering (symbolic discrete interval-boundary
+        cancellation, carry-free base-256 packed histogram checker, lifting
+        meta-theorems), and independent Python stdlib verification and hostile
+        control scripts, all under human direction and audit.
+      cost:
+        wall_time: "not tracked"
+        spend_usd: "not tracked"
+        hardware: "local macOS workstation (Apple Silicon)"
+      prompting_notes: >-
+        Iterative combinatorial family design, symbolic interval-boundary
+        cancellation proofs, and zero-Mathlib Lean 4.36.0 kernel verification
+        with zero sorry and zero native_decide.
+    - method: "manual"
+      models: []
+      framework: "n/a"
+      tool_setup: >-
+        Human problem selection, mathematical scope verification (explicitly
+        separating open small exceptional cases at p in {6, 10, 14}), literature
+        provenance audit, statement audit of Challenge.lean against ConeGraceful,
+        and final release review.
+      cost:
+        wall_time: "not tracked"
+        spend_usd: "not tracked"
+        hardware: "local macOS workstation (Apple Silicon)"
+      prompting_notes: "n/a"
+  spend_usd: "not tracked"
+  notes: >-
+    Human-directed, AI-assisted mathematical discovery and formalization by
+    Wayde Lyle. Every formal theorem is mechanically checked in pure Lean
+    4.36.0 (zero Mathlib, zero sorry, zero native_decide, standard axioms only)
+    and cross-checked by standalone Python stdlib verification and hostile
+    negative-control suites.
+
+fidelity:
+  divergences: >-
+    None for the claimed scope: Challenge.lean defines G(p, q) = C_p + Kbar_q
+    with zero external imports in both indexed-edge (IsGraceful) and canonical
+    unordered-edge (IsGracefulUnordered via Sym2Edge / ConeAdj) forms, proved
+    equivalent in ConeGraceful/Defs.lean for all p >= 3. Odd q at p in
+    {6, 10, 14} beyond the 8 positive witnesses is explicitly left open and not
+    claimed.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Wayde Lyle"
+  notes: >-
+    Self-assessed before Palomar submission. Verified locally on pure Lean
+    4.36.0 (zero Mathlib) via lake --wfail build, lake build Challenge,
+    lake comparator (default and 3-kernel run with con-ron and nanoda_bin),
+    lake env leanchecker -v across all proof modules, #print axioms across all
+    212 named theorems (lean/AxiomsCheck.lean), independent Python verification
+    and hostile control suites, and PalomarSubmission contract and source
+    requirement validators. No external peer review has been conducted.
+
+alignment:
+  namespace: "ConeGraceful"
+  statements:
+    - source: "Complete classification of graceful generalized cone graphs G(p, q) for all p >= 18, q >= 1 (indexed-edge formulation)"
+      lean: "ConeGraceful.main_classification_all_ge_18"
+      module: "ConeGraceful"
+      status: "proved"
+      note: "Proves IsGraceful p q <-> not (p % 4 = 2 and q % 2 = 0) for all p >= 18 and q >= 1."
+    - source: "Complete classification of graceful generalized cone graphs G(p, q) for all p >= 18, q >= 1 (unordered Sym2Edge / ConeAdj formulation)"
+      lean: "ConeGraceful.main_classification_unordered_ge_18"
+      module: "ConeGraceful"
+      status: "proved"
+      note: "Proves IsGracefulUnordered p q <-> not (p % 4 = 2 and q % 2 = 0) for all p >= 18 and q >= 1."
+    - source: "Gracefulness of all non-exceptional generalized cone graphs (p >= 3, p != 2 mod 4, q >= 1); resolves Redl's double-cone problem at q = 2"
+      lean: "ConeGraceful.graceful_non_exceptional"
+      module: "ConeGraceful"
+      status: "proved"
+      note: "Covers all 9 non-exceptional residue classes mod 12 via 9 infinite stride-12 affine families and 24 finite certificates."
+    - source: "Gracefulness of all exceptional generalized cone graphs with p >= 18, p = 2 (mod 4), odd q >= 1; disproves Zhou et al. (2019) Conjecture 2 for all p >= 18"
+      lean: "ConeGraceful.graceful_exceptional_odd"
+      module: "ConeGraceful"
+      status: "proved"
+      note: "Covers all 4 exceptional residue classes mod 16 via 4 infinite stride-16 paired-step affine families and 6 finite certificates."
+    - source: "Rosa (1967) parity obstruction for generalized cone graphs G(p, q) with p = 2 (mod 4) and even q >= 2"
+      lean: "ConeGraceful.parity_obstruction"
+      module: "ConeGraceful"
+      status: "proved"
+      note: "Proves not IsGraceful p q whenever p >= 3, q >= 1, p % 4 = 2, and q % 2 = 0."
+    - source: "Known positive graceful witnesses at small exceptional rim sizes p in {6, 10, 14}"
+      lean: "ConeGraceful.graceful_small_exceptional_known"
+      module: "ConeGraceful"
+      status: "proved"
+      note: "Machine-checked direct witnesses for G(6,1), G(6,3), G(10,1), G(10,3), G(10,5), G(14,1), G(14,3), and G(14,5)."
+
+acknowledgements: >-
+  Lean 4 (v4.36.0) standard library and kernel tooling (lake, comparator,
+  leanchecker, con-ron, nanoda_bin).

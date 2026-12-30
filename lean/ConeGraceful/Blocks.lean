@@ -1,4 +1,8 @@
-import ConeGraceful.Bridge
+module
+
+public import ConeGraceful.Bridge
+
+@[expose] public section
 
 namespace ConeGraceful.Affine
 

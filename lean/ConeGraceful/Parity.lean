@@ -1,4 +1,8 @@
-import ConeGraceful.Defs
+module
+
+public import ConeGraceful.Defs
+
+@[expose] public section
 
 /-!
 # Theorem A: Rosa Parity Obstruction for Generalized Cone Graphs

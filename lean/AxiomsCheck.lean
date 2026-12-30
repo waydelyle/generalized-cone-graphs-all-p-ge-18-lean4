@@ -1,4 +1,6 @@
-import ConeGraceful.MainTheorem
+module
+
+public import ConeGraceful.MainTheorem
 
 #print axioms ConeGraceful.Affine.single_params
 #print axioms ConeGraceful.Affine.paired_params

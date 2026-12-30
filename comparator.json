@@ -1,0 +1,14 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "ConeGraceful",
+  "theorem_names": [
+    "ConeGraceful.main_classification_all_ge_18",
+    "ConeGraceful.main_classification_unordered_ge_18",
+    "ConeGraceful.graceful_non_exceptional",
+    "ConeGraceful.graceful_exceptional_odd",
+    "ConeGraceful.parity_obstruction",
+    "ConeGraceful.graceful_small_exceptional_known"
+  ],
+  "definition_names": [],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+}

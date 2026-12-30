@@ -1,4 +1,8 @@
-import ConeGraceful.Runs
+module
+
+public import ConeGraceful.Runs
+
+@[expose] public section
 
 namespace ConeGraceful.Affine
 

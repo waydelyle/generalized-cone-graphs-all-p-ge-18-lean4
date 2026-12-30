@@ -1,4 +1,9 @@
-import ConeGraceful.Fast
+module
+
+public import ConeGraceful.Fast
+
+@[expose] public section
+
 namespace ConeGraceful.Small
 def pack : List Int → Nat
   | [] => 0

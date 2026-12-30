@@ -1,0 +1,14 @@
+name = "ConeGraceful"
+version = "0.1.0"
+defaultTargets = ["ConeGraceful"]
+moreLeanArgs = ["-j1"]
+
+[[lean_lib]]
+name = "ConeGraceful"
+srcDir = "lean"
+globs = ["ConeGraceful", "ConeGraceful.+"]
+leanOptions = { warningAsError = true }
+
+[[lean_lib]]
+name = "Challenge"
+roots = ["Challenge"]

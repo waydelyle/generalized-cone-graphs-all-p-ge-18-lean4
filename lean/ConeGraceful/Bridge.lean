@@ -1,4 +1,8 @@
-import ConeGraceful.Lifting
+module
+
+public import ConeGraceful.Lifting
+
+@[expose] public section
 
 namespace ConeGraceful
 

@@ -1,4 +1,9 @@
-import ConeGraceful.Lifting
+module
+
+public import ConeGraceful.Lifting
+
+@[expose] public section
+
 namespace ConeGraceful
 namespace Packed
 def sumUp (f : Nat → Nat) : Nat → Nat

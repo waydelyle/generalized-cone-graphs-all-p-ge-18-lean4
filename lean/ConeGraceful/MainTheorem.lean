@@ -1,5 +1,9 @@
-import ConeGraceful.Families
-import ConeGraceful.SmallCases
+module
+
+public import ConeGraceful.Families
+public import ConeGraceful.SmallCases
+
+@[expose] public section
 
 namespace ConeGraceful
 open Affine Small

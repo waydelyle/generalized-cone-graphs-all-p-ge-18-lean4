@@ -1,4 +1,8 @@
-import ConeGraceful.Checker
+module
+
+public import ConeGraceful.Checker
+
+@[expose] public section
 
 namespace ConeGraceful.Affine
 open Family

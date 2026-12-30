@@ -1,3 +1,7 @@
+module
+
+@[expose] public section
+
 /-!
 # Generalized Cone Graph Gracefulness: Core Definitions
 
@@ -269,7 +273,16 @@ def natAbsDiff (a b : Nat) : Nat :=
   if a ≥ b then a - b else b - a
 
 theorem natAbsDiff_symm (a b : Nat) : natAbsDiff a b = natAbsDiff b a := by
-  unfold natAbsDiff; split <;> split <;> omega
+  unfold natAbsDiff
+  split
+  · next h1 =>
+    split
+    · next h2 => rw [Nat.le_antisymm h2 h1]
+    · rfl
+  · next h1 =>
+    split
+    · rfl
+    · next h2 => exact absurd (Nat.le_of_lt (Nat.lt_of_not_ge h1)) h2
 
 theorem natAbsDiff_mod2 (a b : Nat) : natAbsDiff a b % 2 = (a + b) % 2 := by
   unfold natAbsDiff; split <;> omega

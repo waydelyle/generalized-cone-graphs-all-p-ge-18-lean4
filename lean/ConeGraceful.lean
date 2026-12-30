@@ -1,1 +1,3 @@
-import ConeGraceful.MainTheorem
+module
+
+public import ConeGraceful.MainTheorem
